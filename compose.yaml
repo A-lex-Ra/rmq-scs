@@ -1,26 +1,20 @@
-
 services:
   api:
     build: .
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     depends_on:
-      - db
-      - rabbit
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/tasks
-      RABBIT_URL: amqp://guest:guest@rabbit/
+      RABBIT_URL: amqp://guest:guest@rabbitmq/
     ports:
       - "8000:8000"
-
-  worker:
-    build: .
-    command: python -m app.worker
-    depends_on:
-      - db
-      - rabbit
-    environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/tasks
-      RABBIT_URL: amqp://guest:guest@rabbit/
 
   db:
     image: postgres:15
@@ -28,10 +22,43 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: tasks
+    healthcheck:  # Added
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:  # Added
+      - app-network
 
-  rabbit:
+  rabbitmq:
     image: rabbitmq:3-management
     ports:
+      - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 5s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app-network
 
+  worker:
+    build: .
+    command: python -m app.worker
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/tasks
+      RABBIT_URL: amqp://guest:guest@rabbitmq/
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: on-failure
 
+networks:
+  app-network:
+    driver: bridge
