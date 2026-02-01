@@ -53,27 +53,12 @@ PostgreSQL
 
 ---
 
-## Task Lifecycle
-
-Each task goes through the following states:
-
-- `pending` — task created and persisted
-- `processing` — task picked up by a worker
-- `done` — successfully processed
-- `failed` — processing error (extensible)
-
-This lifecycle is fully stored and tracked in PostgreSQL.
-
----
-
 ## API
 
 ### Create a task
 
 ```
-
 POST /tasks
-
 ````
 
 **Request body**
@@ -95,13 +80,18 @@ The request returns immediately after the task is persisted and published to the
 
 ---
 
-## Worker Processing
+## Task Processing
 
+* Status `pending` – task created and persisted
 * Workers consume task IDs from RabbitMQ
 * Task state is updated to `processing`
 * Processing is simulated with a random delay
 * Result and final status are persisted
+* Status `done` – successfully processed
+* Status `failed` – processing error (extensible)
 * No payload duplication between queue and database
+
+This lifecycle is fully stored and tracked in PostgreSQL.
 
 Workers handle shutdown signals gracefully:
 
@@ -113,7 +103,7 @@ Workers handle shutdown signals gracefully:
 
 ## Technology Stack
 
-* **Python 3.11**
+* **Python 3.10**
 * **FastAPI**
 * **SQLAlchemy (async)**
 * **PostgreSQL**
@@ -141,20 +131,6 @@ Services started:
 * API: [http://localhost:8000](http://localhost:8000)
 * RabbitMQ Management UI: [http://localhost:15672](http://localhost:15672)
   (guest / guest)
-
----
-
-## Why RabbitMQ
-
-RabbitMQ was chosen for this project because:
-
-* It fits task-based workloads naturally
-* Simple consumer semantics
-* Low operational overhead
-* Excellent visibility and tooling
-* Predictable behavior for job queues
-
-Kafka would be excessive here, as this system focuses on discrete tasks rather than event streaming.
 
 ---
 
@@ -197,7 +173,6 @@ If evolved into a production system, the following would be added:
 * Database migrations (Alembic)
 * Authentication and rate limiting
 * Backpressure and load shedding
-* Health checks and readiness probes
 
 ---
 
