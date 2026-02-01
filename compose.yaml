@@ -36,11 +36,11 @@ services:
       - "5672:5672"
       - "15672:15672"
     healthcheck:
-      test: rabbitmq-diagnostics -q ping
+      # https://www.rabbitmq.com/docs/monitoring#stage-2
+      test: rabbitmq-diagnostics -q status
       interval: 5s
-      timeout: 10s
+      timeout: 5s
       retries: 5
-      start_period: 10s
     networks:
       - app-network
 
