@@ -1,0 +1,6 @@
+sqlalchemy~=2.0.46
+asyncpg~=0.31.0
+fastapi[standard]~=0.128.0
+uvicorn
+pydantic~=2.12.5
+aio-pika~=9.5.8
